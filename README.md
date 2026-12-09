@@ -89,9 +89,23 @@ Hyprland rapporte le verrou, mais ne l'annonce pas : `numLock` est dans `hyprctl
 
 ```lua
 hl.bind("Caps_Lock", hl.dsp.event("digitlock"), { non_consuming = true, release = true, ignore_mods = true })
+hl.bind("Num_Lock", hl.dsp.event("digitlock"), { non_consuming = true, release = true, ignore_mods = true })
 ```
 
-`Caps_Lock` est ce que donne Verr. maj. sans modificateur, et c'est là-dessus que Hyprland résout ses raccourcis. L'événement part donc aussi pour Verr. maj. et pour Compose, et l'indicateur relit alors un état qui n'a pas bougé. Les trois options comptent : `non_consuming`, sans quoi la touche n'atteint plus le verrou qu'elle est là pour bouger ; `release`, parce que XKB ne fixe le verrou qu'une fois la touche relâchée, et qu'une lecture faite à l'appui rend toujours la même valeur ; `ignore_mods`, parce que AltGr est lâchée la première et que Hyprland exige sinon au relâchement les modificateurs de l'appui. L'événement part avant que Hyprland ne passe la touche à XKB, donc l'indicateur attend quelques dizaines de millisecondes avant de lire `numLock`.
+`Caps_Lock` est ce que donne Verr. maj. sans modificateur, et c'est là-dessus que Hyprland résout ses raccourcis (`Num_Lock` couvre le Verr. num. d'un clavier externe). L'événement part donc aussi pour Verr. maj. et pour Compose, et l'indicateur relit alors un état qui n'a pas bougé. Les trois options comptent : `non_consuming`, sans quoi la touche n'atteint plus le verrou qu'elle est là pour bouger ; `release`, parce que XKB ne fixe le verrou qu'une fois la touche relâchée, et qu'une lecture faite à l'appui rend toujours la même valeur ; `ignore_mods`, parce que AltGr est lâchée la première et que Hyprland exige sinon au relâchement les modificateurs de l'appui. L'événement part avant que Hyprland ne passe la touche à XKB, donc l'indicateur attend quelques dizaines de millisecondes avant de lire `numLock`.
+
+Sous Omarchy, le widget de disposition se personnalise en clonant celui du shell :
+
+```bash
+omarchy plugin clone omarchy.keyboard-layout
+omarchy bar move <utilisateur>.keyboard-layout --section centerEnd --after omarchy.elsewhen
+```
+
+Dans `~/.config/omarchy/plugins/<utilisateur>.keyboard-layout/` :
+
+- **`KeyboardLayoutModel.js`** — ajouter les périphériques qui ne se frappent pas (`-headphone`, `-mic`, `-hdmi`, `-extra-buttons`) à `UNTYPED_KEYBOARDS`. Hyprland expose la prise casque (`sof-hda-dsp-headphone`) et les touches spéciales (`thinkpad-extra-buttons`) comme des claviers dont `numLock` ne bouge jamais (figé à `true` avec `numlock_by_default = true`, ou à `false` sur d'autres machines) : un simple `some` ou `every` sur `numLock` casse donc dans l'un ou l'autre cas.
+- **`KeyboardLayout.qml`** — écouter l'événement `custom` dont `String(event.data || "").trim() === "digitlock"` et relancer `refresh()` après un `Timer` de ~50 ms ; comparer `numLock` de chaque clavier à la lecture précédente pour suivre le clavier qui vient réellement de basculer (`prevNumLocks` / `numLockKeyboardName`, avec repli sur `kb`) ; afficher `#` sur le libellé (`FC#`) et `· verrou des chiffres` dans l'infobulle quand `layoutFull.startsWith("frenchy-clavier") && !numLockOn`.
+- **Recharger le shell** — lancer `omarchy restart shell` après modification : le rechargement à chaud de Quickshell peut garder en cache le `.qml`/`.js` compilé tant que le shell n'est pas redémarré.
 
 ### Ce qui reste en QWERTY
 
